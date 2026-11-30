@@ -3,6 +3,7 @@ import { readResume, type Evidence, type Resume } from './resume';
 import { spelledAs } from './find';
 import { plain } from './text';
 import { contentWords, lineFound, resumeWords } from './loose';
+import { englishLevel, mentionsEnglish } from './english';
 import { WORDS, type Lang, type Words } from './words';
 
 export interface SkillResult extends JobSkill {
@@ -80,7 +81,7 @@ export function analyze(resumeText: string, jobText: string, now = new Date(), l
     missing,
     years,
     level: job.level,
-    checks: checks(resume, skills, W, loose.length > 0),
+    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W)],
     loose,
     job,
     resume,
@@ -141,6 +142,17 @@ function checks(resume: Resume, skills: SkillResult[], W: Words, outsideTech = f
   const listed = skills.filter((s) => s.onlyListed && s.weight !== 'nice');
   add('shown', listed.length === 0, () => W.shown(listed.map((s) => s.skill.name)));
   return out;
+}
+
+// only when the ad asks for a level: most ads don't, and then there's nothing to compare
+function englishCheck(resumeText: string, jobText: string, W: Words): Check[] {
+  const asked = englishLevel(jobText);
+  if (!asked) return [];
+  const have = englishLevel(resumeText);
+  if (have && have >= asked) return [{ id: 'english', ok: true, advice: '' }];
+  const advice = have ? W.englishBelow(W.levels[asked], W.levels[have])
+    : mentionsEnglish(resumeText) ? W.englishNoLevel(W.levels[asked]) : W.englishMissing(W.levels[asked]);
+  return [{ id: 'english', ok: false, advice }];
 }
 
 // two ways of writing the same name ("Postgres" and "PostgreSQL", "k8s" and "Kubernetes"),

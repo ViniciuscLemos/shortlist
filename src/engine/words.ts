@@ -29,6 +29,10 @@ export interface Words {
   spelledPair(theirs: string, yours: string): string;
   spelling(pairs: string[]): string;
   shown(names: string[]): string;
+  levels: Record<number, string>;
+  englishBelow(asked: string, have: string): string;
+  englishNoLevel(asked: string): string;
+  englishMissing(asked: string): string;
 }
 
 const en: Words = {
@@ -58,6 +62,11 @@ const en: Words = {
     const one = names.length === 1;
     return `${names.join(', ')} ${one ? 'is' : 'are'} asked for but only appear${one ? 's' : ''} in a list. Mention ${one ? 'it' : 'them'} in a job or project where you actually used ${one ? 'it' : 'them'}.`;
   },
+  levels: { 1: 'basic', 2: 'intermediate', 3: 'advanced', 4: 'fluent' },
+  englishBelow: (asked, have) =>
+    `They ask for ${asked} English and the resume says ${have}. If it's better than that today, update it; if not, say how you use it (reading docs, meetings) so it doesn't read as a no.`,
+  englishNoLevel: (asked) => `They ask for ${asked} English and the resume names English without a level. Say which one, or the recruiter will guess low.`,
+  englishMissing: (asked) => `They ask for ${asked} English and the resume doesn't mention languages. Add a line with your level.`,
 };
 
 const pt: Words = {
@@ -87,6 +96,11 @@ const pt: Words = {
     const one = names.length === 1;
     return `${names.join(', ')} ${one ? 'é pedido' : 'são pedidos'} mas só aparece${one ? '' : 'm'} numa lista. Cite ${one ? 'isso' : 'eles'} num trabalho ou projeto em que você usou de verdade.`;
   },
+  levels: { 1: 'básico', 2: 'intermediário', 3: 'avançado', 4: 'fluente' },
+  englishBelow: (asked, have) =>
+    `Pedem inglês ${asked} e o currículo diz ${have}. Se hoje está melhor que isso, atualize; se não, diga como você usa (lendo documentação, em reuniões), pra não parecer um não.`,
+  englishNoLevel: (asked) => `Pedem inglês ${asked} e o currículo cita inglês sem dizer o nível. Diga qual, senão quem lê chuta pra baixo.`,
+  englishMissing: (asked) => `Pedem inglês ${asked} e o currículo não fala de idiomas. Coloque uma linha com o seu nível.`,
 };
 
 export const WORDS: Record<Lang, Words> = { en, pt };

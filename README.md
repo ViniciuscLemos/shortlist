@@ -21,6 +21,8 @@ Besides the comparison itself, it keeps the ads you're looking at and ranks them
 
 A score from 0 to 100 (required counts 3, mentioned 2, a plus 1), a sentence about the match, what's missing, and a few checks on the resume itself: contact at the top, a GitHub or LinkedIn link, lines with numbers in them ("reduced cart abandonment by 18%"), lines that start with what you did instead of "responsible for", skills the ad asks for that only show up in a list, and skills written differently from the ad.
 
+When the ad asks for a level of English ("inglês avançado", "fluent English"), it's compared with the one in the resume: lower, no level at all, or no languages section each get their own advice. Ads that just say "inglês" are left alone.
+
 That last one is about the filters many companies put in front of the recruiter: if the ad says "PostgreSQL" and the resume says "Postgres", a person reads it as the same thing, but a filter matching words may not. It only flags real variants of a name (Postgres / PostgreSQL, k8s / Kubernetes, JS / JavaScript), not two related things under one skill like "Scrum" and "agile methods".
 
 For each skill the resume doesn't show, or only lists, there's a folded **"how to show it"** with a line to start from: what, with what, and what came of it, with brackets for what only you know (*"Put [what] in production on Kubernetes, [what came of it: deploys in x minutes...]"*). One shape per kind of skill, in English and Portuguese. It says plainly that it's for things that are true; if you never used it, the honest fix is to leave it out.

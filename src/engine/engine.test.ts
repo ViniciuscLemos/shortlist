@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { skillsIn } from './find';
 import { readJob } from './job';
 import { analyze } from './match';
+import { englishLevel } from './english';
 import { reportText } from './plaintext';
 import { experienceMonths, readResume } from './resume';
 import { SAMPLE_JOB, SAMPLE_RESUME } from './samples';
@@ -298,5 +299,27 @@ Habilidades
 
   it('the text copy lists those lines too', () => {
     expect(reportText(analyze(nutrition, ad, NOW), {})).toContain('✗ Atendimento ambulatorial');
+  });
+});
+
+describe('the English level', () => {
+  const ad = 'Requisitos:\n- React\n- Inglês avançado para reuniões com o time de fora';
+  const check = (resume: string, job = ad) => analyze(resume, job, NOW).checks.find((c) => c.id === 'english');
+
+  it('reads the level from either side, in either language', () => {
+    expect(englishLevel('Idiomas\n- Inglês: intermediário (B2)')).toBe(2);
+    expect(englishLevel('Languages\n- English - fluent')).toBe(4);
+    expect(englishLevel('Advanced React and basic Spanish')).toBeNull();
+  });
+
+  it('says when the resume shows less than they ask', () => {
+    expect(check('Idiomas\n- Inglês intermediário')!.advice).toContain('advanced English and the resume says intermediate');
+    expect(check('Idiomas\n- Inglês')!.advice).toContain('without a level');
+    expect(check('Experiência\n- React')!.advice).toContain("doesn't mention languages");
+    expect(check('Idiomas\n- English: fluent')!.ok).toBe(true);
+  });
+
+  it('stays out of the way when the ad asks for no level', () => {
+    expect(check('Idiomas\n- Inglês básico', 'Requisitos:\n- React\n- Inglês')).toBeUndefined();
   });
 });
