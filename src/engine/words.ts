@@ -33,6 +33,8 @@ export interface Words {
   englishBelow(asked: string, have: string): string;
   englishNoLevel(asked: string): string;
   englishMissing(asked: string): string;
+  personalItems: { cpf: string; rg: string; marital: string; birth: string };
+  personal(items: string[]): string;
 }
 
 const en: Words = {
@@ -67,6 +69,9 @@ const en: Words = {
     `They ask for ${asked} English and the resume says ${have}. If it's better than that today, update it; if not, say how you use it (reading docs, meetings) so it doesn't read as a no.`,
   englishNoLevel: (asked) => `They ask for ${asked} English and the resume names English without a level. Say which one, or the recruiter will guess low.`,
   englishMissing: (asked) => `They ask for ${asked} English and the resume doesn't mention languages. Add a line with your level.`,
+  personalItems: { cpf: 'the CPF', rg: 'the RG', marital: 'the marital status', birth: 'the age or date of birth' },
+  personal: (items) =>
+    `Take out ${list(items, 'and')}. Nobody needs ${items.length === 1 ? 'it' : 'them'} to call you for an interview, and a resume goes through a lot of hands.`,
 };
 
 const pt: Words = {
@@ -101,6 +106,9 @@ const pt: Words = {
     `Pedem inglês ${asked} e o currículo diz ${have}. Se hoje está melhor que isso, atualize; se não, diga como você usa (lendo documentação, em reuniões), pra não parecer um não.`,
   englishNoLevel: (asked) => `Pedem inglês ${asked} e o currículo cita inglês sem dizer o nível. Diga qual, senão quem lê chuta pra baixo.`,
   englishMissing: (asked) => `Pedem inglês ${asked} e o currículo não fala de idiomas. Coloque uma linha com o seu nível.`,
+  personalItems: { cpf: 'o CPF', rg: 'o RG', marital: 'o estado civil', birth: 'a idade ou a data de nascimento' },
+  personal: (items) =>
+    `Tire ${list(items, 'e')} do currículo. Ninguém precisa disso pra te chamar pra entrevista, e o currículo passa por muitas mãos.`,
 };
 
 export const WORDS: Record<Lang, Words> = { en, pt };

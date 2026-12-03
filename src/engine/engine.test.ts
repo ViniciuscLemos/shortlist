@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { skillsIn } from './find';
 import { readJob } from './job';
-import { analyze } from './match';
+import { analyze, personalData } from './match';
 import { englishLevel } from './english';
 import { reportText } from './plaintext';
 import { experienceMonths, readResume } from './resume';
@@ -299,6 +299,23 @@ Habilidades
 
   it('the text copy lists those lines too', () => {
     expect(reportText(analyze(nutrition, ad, NOW), {})).toContain('✗ Atendimento ambulatorial');
+  });
+});
+
+describe('personal data in the resume', () => {
+  it('finds the CPF, RG, marital status and age the old templates ask for', () => {
+    expect(personalData('Camila Duarte\nCPF: 123.456.789-09 | RG: 12.345.678-9\nBrasileira, solteira, 24 anos de idade')).toEqual(['cpf', 'rg', 'marital', 'birth']);
+    expect(personalData('Data de nascimento: 03/04/2001')).toEqual(['birth']);
+    expect(personalData('Ana\n123.456.789-09')).toEqual(['cpf']);
+    // years of experience aren't an age, and "single page app" isn't a marital status
+    expect(personalData('5 anos de experiência com React\nSingle page apps')).toEqual([]);
+  });
+
+  it('says what to take out, and is only there when there is something', () => {
+    const job = 'Requisitos:\n- React';
+    const check = analyze('Experiência\n- React\nEstado civil: casado\nCPF 12345678909', job, NOW, 'pt').checks.find((c) => c.id === 'personal');
+    expect(check!.advice).toBe('Tire o CPF e o estado civil do currículo. Ninguém precisa disso pra te chamar pra entrevista, e o currículo passa por muitas mãos.');
+    expect(analyze('Experiência\n- React', job, NOW).checks.find((c) => c.id === 'personal')).toBeUndefined();
   });
 });
 

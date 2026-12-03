@@ -81,7 +81,7 @@ export function analyze(resumeText: string, jobText: string, now = new Date(), l
     missing,
     years,
     level: job.level,
-    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W)],
+    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W)],
     loose,
     job,
     resume,
@@ -142,6 +142,26 @@ function checks(resume: Resume, skills: SkillResult[], W: Words, outsideTech = f
   const listed = skills.filter((s) => s.onlyListed && s.weight !== 'nice');
   add('shown', listed.length === 0, () => W.shown(listed.map((s) => s.skill.name)));
   return out;
+}
+
+// what a lot of resumes in Brazil still carry from old templates, and nobody asks for before
+// an interview. Only shown when there's something: a resume without it doesn't need a pat
+const PERSONAL: [keyof Words['personalItems'], RegExp][] = [
+  ['cpf', /\bcpf\b|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/],
+  ['rg', /\brg\b\s*:?\s*\d/],
+  ['marital', /\b(estado civil|marital status|casad[oa]|solteir[oa]|divorciad[oa])\b/],
+  ['birth', /\b(data de nascimento|nascid[oa] em|date of birth|born on|\d{2} anos de idade|idade\s*:?\s*\d{2})\b/],
+];
+
+export function personalData(resumeText: string): (keyof Words['personalItems'])[] {
+  // plain() drops the dots of a CPF, so the number is looked for in the original text too
+  const text = `${plain(resumeText)}\n${resumeText.toLowerCase()}`;
+  return PERSONAL.filter(([, pattern]) => pattern.test(text)).map(([item]) => item);
+}
+
+function personalCheck(resumeText: string, W: Words): Check[] {
+  const found = personalData(resumeText);
+  return found.length ? [{ id: 'personal', ok: false, advice: W.personal(found.map((item) => W.personalItems[item])) }] : [];
 }
 
 // only when the ad asks for a level: most ads don't, and then there's nothing to compare
