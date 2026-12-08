@@ -35,6 +35,8 @@ export interface Words {
   englishMissing(asked: string): string;
   personalItems: { cpf: string; rg: string; marital: string; birth: string };
   personal(items: string[]): string;
+  fillerItems: { references: string; objective: string };
+  filler(items: string[]): string;
 }
 
 const en: Words = {
@@ -72,6 +74,9 @@ const en: Words = {
   personalItems: { cpf: 'the CPF', rg: 'the RG', marital: 'the marital status', birth: 'the age or date of birth' },
   personal: (items) =>
     `Take out ${list(items, 'and')}. Nobody needs ${items.length === 1 ? 'it' : 'them'} to call you for an interview, and a resume goes through a lot of hands.`,
+  fillerItems: { references: '"references on request" (it goes without saying)', objective: 'the objective that would fit anyone' },
+  filler: (items) =>
+    `Cut ${list(items, 'and')}. ${items.length === 1 ? 'That line' : 'Those lines'} could go in any resume; use the space for something you did, or turn the objective into the role you want ("Junior front-end developer").`,
 };
 
 const pt: Words = {
@@ -109,6 +114,9 @@ const pt: Words = {
   personalItems: { cpf: 'o CPF', rg: 'o RG', marital: 'o estado civil', birth: 'a idade ou a data de nascimento' },
   personal: (items) =>
     `Tire ${list(items, 'e')} do currículo. Ninguém precisa disso pra te chamar pra entrevista, e o currículo passa por muitas mãos.`,
+  fillerItems: { references: '"referências sob solicitação" (isso já se sabe)', objective: 'o objetivo que serve pra qualquer pessoa' },
+  filler: (items) =>
+    `Tire ${list(items, 'e')}. ${items.length === 1 ? 'Essa linha caberia' : 'Essas linhas caberiam'} em qualquer currículo; use o espaço pra algo que você fez, ou troque o objetivo pelo cargo que você quer ("Desenvolvedor front-end júnior").`,
 };
 
 export const WORDS: Record<Lang, Words> = { en, pt };

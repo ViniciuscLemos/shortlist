@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { skillsIn } from './find';
 import { readJob } from './job';
-import { analyze, personalData } from './match';
+import { analyze, fillerLines, personalData } from './match';
 import { englishLevel } from './english';
 import { reportText } from './plaintext';
 import { experienceMonths, readResume } from './resume';
@@ -316,6 +316,28 @@ describe('personal data in the resume', () => {
     const check = analyze('Experiência\n- React\nEstado civil: casado\nCPF 12345678909', job, NOW, 'pt').checks.find((c) => c.id === 'personal');
     expect(check!.advice).toBe('Tire o CPF e o estado civil do currículo. Ninguém precisa disso pra te chamar pra entrevista, e o currículo passa por muitas mãos.');
     expect(analyze('Experiência\n- React', job, NOW).checks.find((c) => c.id === 'personal')).toBeUndefined();
+  });
+});
+
+describe('lines that fit any resume', () => {
+  it('finds references on request and the objective that says nothing', () => {
+    expect(fillerLines('Experiência\n- React\nReferências disponíveis sob solicitação')).toEqual(['references']);
+    expect(fillerLines('Objetivo: busco uma oportunidade de crescimento profissional')).toEqual(['objective']);
+    // the heading on one line and the sentence on the next
+    expect(fillerLines('OBJECTIVE\nSeeking a challenging position where I can grow\nReferences available upon request'))
+      .toEqual(['references', 'objective']);
+  });
+
+  it('leaves an objective that names the role alone', () => {
+    expect(fillerLines('Objetivo: Desenvolvedora front-end júnior')).toEqual([]);
+    expect(fillerLines('Experiência\n- Atendi pedidos de referência bibliográfica')).toEqual([]);
+  });
+
+  it('is a check only when there is something', () => {
+    const job = 'Requisitos:\n- React';
+    const check = analyze('Experiência\n- React\nReferências sob pedido', job, NOW, 'pt').checks.find((c) => c.id === 'filler');
+    expect(check!.advice).toContain('Tire "referências sob solicitação"');
+    expect(analyze('Experiência\n- React', job, NOW).checks.find((c) => c.id === 'filler')).toBeUndefined();
   });
 });
 

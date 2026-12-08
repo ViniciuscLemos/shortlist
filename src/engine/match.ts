@@ -81,7 +81,7 @@ export function analyze(resumeText: string, jobText: string, now = new Date(), l
     missing,
     years,
     level: job.level,
-    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W)],
+    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W)],
     loose,
     job,
     resume,
@@ -157,6 +157,25 @@ export function personalData(resumeText: string): (keyof Words['personalItems'])
   // plain() drops the dots of a CPF, so the number is looked for in the original text too
   const text = `${plain(resumeText)}\n${resumeText.toLowerCase()}`;
   return PERSONAL.filter(([, pattern]) => pattern.test(text)).map(([item]) => item);
+}
+
+// lines that take space and say nothing: references "on request" (they always are) and the
+// objective that fits any person and any job. An objective that names the role is fine
+const FILLER: [keyof Words['fillerItems'], RegExp][] = [
+  ['references', /\b(referencias|references)\b.{0,40}\b(solicitacao|pedido|request|requested)\b|\breferences available\b/],
+  ['objective', /^(objetivo|objective)\b.{0,80}\b(oportunidade|crescimento|desenvolvimento profissional|crescer|opportunity|growth|grow|challenging)\b/],
+];
+
+export function fillerLines(resumeText: string): (keyof Words['fillerItems'])[] {
+  const found = resumeText.split('\n').map(plain);
+  // the objective often comes as a heading with the sentence on the next line
+  const joined = found.map((line, i) => (/^(objetivo|objective)$/.test(line) ? `${line} ${found[i + 1] ?? ''}` : line));
+  return FILLER.filter(([, pattern]) => joined.some((line) => pattern.test(line))).map(([item]) => item);
+}
+
+function fillerCheck(resumeText: string, W: Words): Check[] {
+  const found = fillerLines(resumeText);
+  return found.length ? [{ id: 'filler', ok: false, advice: W.filler(found.map((item) => W.fillerItems[item])) }] : [];
 }
 
 function personalCheck(resumeText: string, W: Words): Check[] {

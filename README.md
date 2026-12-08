@@ -23,7 +23,7 @@ A score from 0 to 100 (required counts 3, mentioned 2, a plus 1), a sentence abo
 
 When the ad asks for a level of English ("inglês avançado", "fluent English"), it's compared with the one in the resume: lower, no level at all, or no languages section each get their own advice. Ads that just say "inglês" are left alone.
 
-It also points out what a lot of Brazilian resumes still carry from old templates: CPF, RG, marital status, age or date of birth. Nobody asks for those before an interview, and a resume goes through a lot of hands. "5 anos de experiência" isn't taken for an age.
+It also points out what a lot of Brazilian resumes still carry from old templates: CPF, RG, marital status, age or date of birth. Nobody asks for those before an interview, and a resume goes through a lot of hands. "5 anos de experiência" isn't taken for an age. Same for the lines that fit any resume: "references available upon request" and the objective that only says "seeking an opportunity for professional growth". An objective that names the role stays.
 
 That last one is about the filters many companies put in front of the recruiter: if the ad says "PostgreSQL" and the resume says "Postgres", a person reads it as the same thing, but a filter matching words may not. It only flags real variants of a name (Postgres / PostgreSQL, k8s / Kubernetes, JS / JavaScript), not two related things under one skill like "Scrum" and "agile methods".
 
