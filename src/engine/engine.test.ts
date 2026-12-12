@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { skillsIn } from './find';
 import { readJob } from './job';
-import { analyze, fillerLines, personalData } from './match';
+import { analyze, fillerLines, personalData, repeatedOpening } from './match';
 import { englishLevel } from './english';
 import { reportText } from './plaintext';
 import { experienceMonths, readResume } from './resume';
@@ -338,6 +338,32 @@ describe('lines that fit any resume', () => {
     const check = analyze('Experiência\n- React\nReferências sob pedido', job, NOW, 'pt').checks.find((c) => c.id === 'filler');
     expect(check!.advice).toContain('Tire "referências sob solicitação"');
     expect(analyze('Experiência\n- React', job, NOW).checks.find((c) => c.id === 'filler')).toBeUndefined();
+  });
+});
+
+describe('lines that all start the same', () => {
+  it('finds the verb that opens most of them, as it was written', () => {
+    const lines = [
+      'Desenvolvi a tela de checkout em React',
+      'Desenvolvi a API de pedidos em Node',
+      'Migrei o banco pra PostgreSQL',
+      'desenvolvi testes de ponta a ponta com Playwright',
+    ];
+    expect(repeatedOpening(lines)).toEqual({ word: 'Desenvolvi', count: 3 });
+  });
+
+  it('leaves alone a resume that varies, short words and a long list with a few repeats', () => {
+    expect(repeatedOpening(['Built the checkout', 'Migrated the database', 'Cut load time by half'])).toBeNull();
+    expect(repeatedOpening(['O sistema de estoque', 'O app de entregas', 'O painel do admin'])).toBeNull();
+    // three "Built" in ten lines is under a third
+    const others = ['Migrated', 'Wrote', 'Designed', 'Automated', 'Reduced', 'Launched', 'Mentored'];
+    expect(repeatedOpening([...['a', 'b', 'c'].map((x) => `Built the ${x} service`), ...others.map((v) => `${v} the thing`)])).toBeNull();
+  });
+
+  it('turns into a check with the count', () => {
+    const resume = 'Experiência\n- Desenvolvi a tela de checkout\n- Desenvolvi a API de pedidos\n- Desenvolvi o painel do admin';
+    const check = analyze(resume, 'Requisitos:\n- React', NOW, 'pt').checks.find((c) => c.id === 'opening');
+    expect(check!.advice).toContain('3 linhas começam com "Desenvolvi"');
   });
 });
 

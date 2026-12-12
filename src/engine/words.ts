@@ -37,6 +37,7 @@ export interface Words {
   personal(items: string[]): string;
   fillerItems: { references: string; objective: string };
   filler(items: string[]): string;
+  opening(count: number, word: string): string;
 }
 
 const en: Words = {
@@ -77,6 +78,8 @@ const en: Words = {
   fillerItems: { references: '"references on request" (it goes without saying)', objective: 'the objective that would fit anyone' },
   filler: (items) =>
     `Cut ${list(items, 'and')}. ${items.length === 1 ? 'That line' : 'Those lines'} could go in any resume; use the space for something you did, or turn the objective into the role you want ("Junior front-end developer").`,
+  opening: (count, word) =>
+    `${count} lines start with "${word}". Vary the verb ("built", "migrated", "cut", "set up") so each one reads as a different thing you did.`,
 };
 
 const pt: Words = {
@@ -117,6 +120,8 @@ const pt: Words = {
   fillerItems: { references: '"referências sob solicitação" (isso já se sabe)', objective: 'o objetivo que serve pra qualquer pessoa' },
   filler: (items) =>
     `Tire ${list(items, 'e')}. ${items.length === 1 ? 'Essa linha caberia' : 'Essas linhas caberiam'} em qualquer currículo; use o espaço pra algo que você fez, ou troque o objetivo pelo cargo que você quer ("Desenvolvedor front-end júnior").`,
+  opening: (count, word) =>
+    `${count} linhas começam com "${word}". Varie o verbo ("criei", "migrei", "reduzi", "montei"), pra cada uma soar como uma coisa diferente que você fez.`,
 };
 
 export const WORDS: Record<Lang, Words> = { en, pt };

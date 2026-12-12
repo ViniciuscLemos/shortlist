@@ -81,7 +81,7 @@ export function analyze(resumeText: string, jobText: string, now = new Date(), l
     missing,
     years,
     level: job.level,
-    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W)],
+    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W), ...openingCheck(resume.doneLines, W)],
     loose,
     job,
     resume,
@@ -171,6 +171,28 @@ export function fillerLines(resumeText: string): (keyof Words['fillerItems'])[] 
   // the objective often comes as a heading with the sentence on the next line
   const joined = found.map((line, i) => (/^(objetivo|objective)$/.test(line) ? `${line} ${found[i + 1] ?? ''}` : line));
   return FILLER.filter(([, pattern]) => joined.some((line) => pattern.test(line))).map(([item]) => item);
+}
+
+// "Desenvolvi... Desenvolvi... Desenvolvi..." down the whole experience: every line starts the
+// same and they blur into one. Only words of four letters or more, so "a" or "o" don't count,
+// and only when one word opens at least three lines and a third of them
+export function repeatedOpening(doneLines: string[]): { word: string; count: number } | null {
+  const firsts = doneLines
+    .filter((line) => line.split(/\s+/).length >= 3)
+    .map((line) => ({ key: plain(line).split(/\s+/)[0] ?? '', word: line.split(/\s+/)[0]!.replace(/[^\p{L}]/gu, '') }))
+    .filter((f) => f.key.length >= 4);
+  const counts = new Map<string, { word: string; count: number }>();
+  for (const f of firsts) {
+    const seen = counts.get(f.key);
+    counts.set(f.key, { word: seen?.word ?? f.word, count: (seen?.count ?? 0) + 1 });
+  }
+  const top = [...counts.values()].sort((a, b) => b.count - a.count)[0];
+  return top && top.count >= 3 && top.count * 3 >= doneLines.length ? top : null;
+}
+
+function openingCheck(doneLines: string[], W: Words): Check[] {
+  const found = repeatedOpening(doneLines);
+  return found ? [{ id: 'opening', ok: false, advice: W.opening(found.count, found.word) }] : [];
 }
 
 function fillerCheck(resumeText: string, W: Words): Check[] {
