@@ -1,5 +1,5 @@
 import { readJob, type Job, type JobSkill, type Level, type Weight } from './job';
-import { readResume, type Evidence, type Resume } from './resume';
+import { oldestFirst, readResume, type Evidence, type Resume } from './resume';
 import { spelledAs } from './find';
 import { plain } from './text';
 import { contentWords, lineFound, resumeWords } from './loose';
@@ -81,7 +81,7 @@ export function analyze(resumeText: string, jobText: string, now = new Date(), l
     missing,
     years,
     level: job.level,
-    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W), ...openingCheck(resume.doneLines, W)],
+    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W), ...openingCheck(resume.doneLines, W), ...orderCheck(resume.starts, W)],
     loose,
     job,
     resume,
@@ -188,6 +188,10 @@ export function repeatedOpening(doneLines: string[]): { word: string; count: num
   }
   const top = [...counts.values()].sort((a, b) => b.count - a.count)[0];
   return top && top.count >= 3 && top.count * 3 >= doneLines.length ? top : null;
+}
+
+function orderCheck(starts: number[], W: Words): Check[] {
+  return oldestFirst(starts) ? [{ id: 'order', ok: false, advice: W.order }] : [];
 }
 
 function openingCheck(doneLines: string[], W: Words): Check[] {

@@ -4,7 +4,7 @@ import { readJob } from './job';
 import { analyze, fillerLines, personalData, repeatedOpening } from './match';
 import { englishLevel } from './english';
 import { reportText } from './plaintext';
-import { experienceMonths, readResume } from './resume';
+import { experienceMonths, oldestFirst, rangeStarts, readResume } from './resume';
 import { SAMPLE_JOB, SAMPLE_RESUME } from './samples';
 
 const ids = (line: string) => skillsIn(line).map((s) => s.id).sort();
@@ -364,6 +364,30 @@ describe('lines that all start the same', () => {
     const resume = 'Experiência\n- Desenvolvi a tela de checkout\n- Desenvolvi a API de pedidos\n- Desenvolvi o painel do admin';
     const check = analyze(resume, 'Requisitos:\n- React', NOW, 'pt').checks.find((c) => c.id === 'opening');
     expect(check!.advice).toContain('3 linhas começam com "Desenvolvi"');
+  });
+});
+
+describe('jobs from the oldest to the newest', () => {
+  it('reads the starts in the order they are written', () => {
+    expect(rangeStarts('Estágio\njan 2020 – dez 2021\nPleno\n03/2022 - atual')).toEqual([2020 * 12, 2022 * 12 + 2]);
+  });
+
+  it('only flags a list that goes up the whole way', () => {
+    expect(oldestFirst(rangeStarts('2018 - 2019\n2019 - 2021\nmar 2022 - atual'))).toBe(true);
+    expect(oldestFirst(rangeStarts('mar 2022 - atual\n2019 - 2021\n2018 - 2019'))).toBe(false);
+    expect(oldestFirst(rangeStarts('2019 - 2021\n2018 - 2019\nmar 2022 - atual'))).toBe(false);
+    // one job, or two that started together, say nothing about the order
+    expect(oldestFirst(rangeStarts('2019 - 2021'))).toBe(false);
+    expect(oldestFirst(rangeStarts('jan 2020 - 2021\njan 2020 - atual'))).toBe(false);
+  });
+
+  it('turns into a check, looking only at the experience section', () => {
+    const order = (resume: string) => analyze(resume, 'Requisitos:\n- React', NOW, 'pt').checks.find((c) => c.id === 'order');
+    const oldFirst = 'Experiência\nEstagiário, Loja X\n2019 - 2020\nDev React, Empresa Y\nmar 2021 - atual';
+    expect(order(oldFirst)!.advice).toContain('do mais antigo pro mais novo');
+    expect(order('Experiência\nDev React, Empresa Y\nmar 2021 - atual\nEstagiário, Loja X\n2019 - 2020')).toBeUndefined();
+    // the education going up doesn't matter
+    expect(order('Experiência\nDev, Y\n2021 - atual\nFormação\nTécnico 2015 - 2016\nFaculdade 2017 - 2021')).toBeUndefined();
   });
 });
 

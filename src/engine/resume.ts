@@ -20,6 +20,8 @@ export interface Resume {
   /** lines under experience and projects: what was done */
   doneLines: string[];
   months: number;
+  /** when each job in the experience started, in the order they're written */
+  starts: number[];
 }
 
 const SECTION_HEADERS: [ResumeSection, RegExp][] = [
@@ -79,6 +81,21 @@ export function experienceMonths(text: string, now = new Date()): number {
   return total;
 }
 
+/** the start of every date range, as written from top to bottom, in months since year 0 */
+export function rangeStarts(text: string): number[] {
+  return [...plain(text.replace(/[–—]/g, '-')).matchAll(RANGE)]
+    .map((m) => monthIndex(m[2], m[3], m[4]))
+    .filter((start) => start > 1950 * 12);
+}
+
+/**
+ * Jobs written from the oldest to the newest. Recruiters read the top and skip the rest, so
+ * the current job is the one that should be there. Two equal starts don't count as order
+ */
+export function oldestFirst(starts: number[]): boolean {
+  return starts.length >= 2 && starts.every((s, i) => i === 0 || s >= starts[i - 1]!) && starts.at(-1)! > starts[0]!;
+}
+
 export function readResume(text: string, now = new Date()): Resume {
   const evidence = new Map<string, Evidence>();
   const sections = new Set<ResumeSection>();
@@ -120,5 +137,6 @@ export function readResume(text: string, now = new Date()): Resume {
     },
     doneLines,
     months: experienceMonths(experienceText.join('\n'), now),
+    starts: rangeStarts(experienceText.join('\n')),
   };
 }
