@@ -1,5 +1,5 @@
 import { readJob, type Job, type JobSkill, type Level, type Weight } from './job';
-import { oldestFirst, readResume, type Evidence, type Resume } from './resume';
+import { oldestFirst, readResume, type Evidence, type Gap, type Resume } from './resume';
 import { spelledAs } from './find';
 import { plain } from './text';
 import { contentWords, lineFound, resumeWords } from './loose';
@@ -81,7 +81,7 @@ export function analyze(resumeText: string, jobText: string, now = new Date(), l
     missing,
     years,
     level: job.level,
-    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W), ...openingCheck(resume.doneLines, W), ...orderCheck(resume.starts, W)],
+    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W), ...openingCheck(resume.doneLines, W), ...orderCheck(resume.starts, W), ...gapCheck(resume.gap, W)],
     loose,
     job,
     resume,
@@ -192,6 +192,14 @@ export function repeatedOpening(doneLines: string[]): { word: string; count: num
 
 function orderCheck(starts: number[], W: Words): Check[] {
   return oldestFirst(starts) ? [{ id: 'order', ok: false, advice: W.order }] : [];
+}
+
+// "03/2021", the way most resumes here write the month
+const monthText = (index: number) => `${String((index % 12) + 1).padStart(2, '0')}/${Math.floor(index / 12)}`;
+
+function gapCheck(gap: Gap | null, W: Words): Check[] {
+  // "to" is the month the next job started; the gap's last month is the one before
+  return gap ? [{ id: 'gap', ok: false, advice: W.gap(gap.months, monthText(gap.from), monthText(gap.to - 1)) }] : [];
 }
 
 function openingCheck(doneLines: string[], W: Words): Check[] {

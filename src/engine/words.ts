@@ -39,6 +39,7 @@ export interface Words {
   filler(items: string[]): string;
   opening(count: number, word: string): string;
   order: string;
+  gap(months: number, from: string, to: string): string;
 }
 
 const en: Words = {
@@ -82,6 +83,8 @@ const en: Words = {
   opening: (count, word) =>
     `${count} lines start with "${word}". Vary the verb ("built", "migrated", "cut", "set up") so each one reads as a different thing you did.`,
   order: 'The jobs go from the oldest to the newest. Put the current one first: it is what gets read, and some readers stop there.',
+  gap: (months, from, to) =>
+    `There are ${months} months with nothing between two jobs (${from} to ${to}). The interviewer will ask about them anyway; a line on what you did then (a course, freelance work, a project, taking care of family) answers it first.`,
 };
 
 const pt: Words = {
@@ -125,6 +128,8 @@ const pt: Words = {
   opening: (count, word) =>
     `${count} linhas começam com "${word}". Varie o verbo ("criei", "migrei", "reduzi", "montei"), pra cada uma soar como uma coisa diferente que você fez.`,
   order: 'Os trabalhos estão do mais antigo pro mais novo. Coloque o atual primeiro: é ele que é lido, e tem gente que para por ali.',
+  gap: (months, from, to) =>
+    `Tem ${months} meses sem nada entre dois trabalhos (${from} a ${to}). Na entrevista vão perguntar de qualquer jeito; uma linha sobre o que você fez nesse tempo (curso, freela, projeto, cuidar da família) já responde antes.`,
 };
 
 export const WORDS: Record<Lang, Words> = { en, pt };

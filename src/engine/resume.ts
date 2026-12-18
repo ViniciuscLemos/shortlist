@@ -22,6 +22,15 @@ export interface Resume {
   months: number;
   /** when each job in the experience started, in the order they're written */
   starts: number[];
+  /** the longest stretch between two jobs with nothing in it, when it's 6 months or more */
+  gap: Gap | null;
+}
+
+export interface Gap {
+  months: number;
+  /** months since year 0: the month after one job ended, and the month the next one started */
+  from: number;
+  to: number;
 }
 
 const SECTION_HEADERS: [ResumeSection, RegExp][] = [
@@ -59,7 +68,10 @@ function monthIndex(name: string | undefined, number: string | undefined, year: 
  * "01/2020 – 12/2021"). Overlapping jobs count once: two jobs at the same time aren't
  * two years of experience.
  */
-export function experienceMonths(text: string, now = new Date()): number {
+// every date range as [first month, month after the last), sorted by start. `wide` reads an
+// end with only the year ("2019 - 2020") as December, not January, for when guessing short
+// would invent a gap that isn't there
+function experienceRanges(text: string, now: Date, wide = false): [number, number][] {
   const ranges: [number, number][] = [];
   const today = now.getFullYear() * 12 + now.getMonth();
   // plain() drops every dash but the ASCII one, and Word turns "2020 - 2021" into an en
@@ -67,10 +79,15 @@ export function experienceMonths(text: string, now = new Date()): number {
   for (const m of plain(text.replace(/[–—]/g, '-')).matchAll(RANGE)) {
     const start = monthIndex(m[2], m[3], m[4]);
     // groups: 2-4 the start (month name, month number, year), 6-8 the end, 9 "until now"
-    const end = m[9] ? today : monthIndex(m[6], m[7], m[8]);
+    const yearOnly = !m[6] && !m[7];
+    const end = m[9] ? today : monthIndex(m[6], m[7], m[8]) + (wide && yearOnly ? 11 : 0);
     if (end >= start && start > 1950 * 12) ranges.push([start, Math.min(end, today) + 1]);
   }
-  ranges.sort((a, b) => a[0] - b[0]);
+  return ranges.sort((a, b) => a[0] - b[0]);
+}
+
+export function experienceMonths(text: string, now = new Date()): number {
+  const ranges = experienceRanges(text, now);
   let total = 0;
   let reach = -Infinity;
   for (const [start, end] of ranges) {
@@ -79,6 +96,25 @@ export function experienceMonths(text: string, now = new Date()): number {
     reach = end;
   }
   return total;
+}
+
+/**
+ * The longest time between two jobs that nothing covers. A recruiter will ask about it
+ * anyway, so it's better answered in the resume. Only between jobs: the time after the last
+ * one isn't a gap in the resume, it's where the person is now. A job that ends with only the
+ * year is read as lasting until December, so "2019 - 2020" then "2021 - atual" isn't a gap
+ */
+export function longestGap(text: string, now = new Date()): Gap | null {
+  const ranges = experienceRanges(text, now, true);
+  let best: Gap | null = null;
+  let reach = -Infinity;
+  for (const [start, end] of ranges) {
+    if (reach !== -Infinity && start - reach >= 6 && (!best || start - reach > best.months)) {
+      best = { months: start - reach, from: reach, to: start };
+    }
+    reach = Math.max(reach, end);
+  }
+  return best;
 }
 
 /** the start of every date range, as written from top to bottom, in months since year 0 */
@@ -138,5 +174,6 @@ export function readResume(text: string, now = new Date()): Resume {
     doneLines,
     months: experienceMonths(experienceText.join('\n'), now),
     starts: rangeStarts(experienceText.join('\n')),
+    gap: longestGap(experienceText.join('\n'), now),
   };
 }

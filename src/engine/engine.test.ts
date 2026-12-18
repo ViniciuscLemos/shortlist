@@ -4,7 +4,7 @@ import { readJob } from './job';
 import { analyze, fillerLines, personalData, repeatedOpening } from './match';
 import { englishLevel } from './english';
 import { reportText } from './plaintext';
-import { experienceMonths, oldestFirst, rangeStarts, readResume } from './resume';
+import { experienceMonths, longestGap, oldestFirst, rangeStarts, readResume } from './resume';
 import { SAMPLE_JOB, SAMPLE_RESUME } from './samples';
 
 const ids = (line: string) => skillsIn(line).map((s) => s.id).sort();
@@ -410,5 +410,38 @@ describe('the English level', () => {
 
   it('stays out of the way when the ad asks for no level', () => {
     expect(check('Idiomas\n- Inglês básico', 'Requisitos:\n- React\n- Inglês')).toBeUndefined();
+  });
+});
+
+describe('time between jobs', () => {
+  const now = new Date(2026, 11, 18);
+
+  it('finds the longest stretch with nothing in it', () => {
+    const gap = longestGap('Pleno\nmar 2023 - atual\nJúnior\n01/2020 – 06/2022', now);
+    // July 2022 to February 2023
+    expect(gap).toEqual({ months: 8, from: 2022 * 12 + 6, to: 2023 * 12 + 2 });
+    // the biggest one, when there are two
+    expect(longestGap('jan 2024 - atual\njan 2022 - jun 2023\njan 2020 - mai 2021', now)?.months).toBe(7);
+  });
+
+  it('leaves short breaks, overlapping jobs and the time since the last job alone', () => {
+    expect(longestGap('jun 2022 - atual\njan 2020 - jan 2022', now)).toBeNull();
+    expect(longestGap('jan 2021 - atual\njan 2020 - dez 2022', now)).toBeNull();
+    expect(longestGap('jan 2020 - mar 2022', now)).toBeNull();
+    // a job inside a longer one doesn't open a gap after it
+    expect(longestGap('jan 2018 - dez 2022\nmar 2019 - abr 2019\njan 2023 - atual', now)).toBeNull();
+    // only the years: 2020 could have gone until December
+    expect(longestGap('2021 - atual\n2018 - 2020', now)).toBeNull();
+  });
+
+  it('turns into a check with the months written out', () => {
+    const resume = 'Experiência\nDev Pleno\nmar 2023 - atual\nDev Júnior\n01/2020 – 06/2022\nFormação\n2015 - 2019';
+    const en = analyze(resume, 'Requirements:\n- React', NOW).checks.find((c) => c.id === 'gap');
+    expect(en?.advice).toMatch(/^There are 8 months with nothing between two jobs \(07\/2022 to 02\/2023\)/);
+    const pt = analyze(resume, 'Requisitos:\n- React', NOW, 'pt').checks.find((c) => c.id === 'gap');
+    expect(pt?.advice).toMatch(/^Tem 8 meses sem nada entre dois trabalhos \(07\/2022 a 02\/2023\)/);
+    // school dates aren't jobs
+    const study = analyze('Experiência\nmar 2023 - atual\nFormação\n2015 - 2019', 'Requisitos:\n- React', NOW);
+    expect(study.checks.find((c) => c.id === 'gap')).toBeUndefined();
   });
 });
