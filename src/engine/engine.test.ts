@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { skillsIn } from './find';
 import { readJob } from './job';
-import { analyze, fillerLines, personalData, repeatedOpening } from './match';
+import { analyze, fillerLines, longLines, personalData, repeatedOpening } from './match';
 import { englishLevel } from './english';
 import { reportText } from './plaintext';
 import { experienceMonths, longestGap, oldestFirst, rangeStarts, readResume } from './resume';
@@ -410,6 +410,27 @@ describe('the English level', () => {
 
   it('stays out of the way when the ad asks for no level', () => {
     expect(check('Idiomas\n- Inglês básico', 'Requisitos:\n- React\n- Inglês')).toBeUndefined();
+  });
+});
+
+describe('lines too long to read', () => {
+  const words = (n: number, first = 'Responsável') => [first, ...Array.from({ length: n - 1 }, (_, i) => `palavra${i}`)].join(' ');
+
+  it('counts the lines past 35 words and quotes how the longest starts', () => {
+    const lines = [words(40, '- Fiquei'), 'Built the checkout in React', words(50)];
+    expect(longLines(lines)).toEqual({ count: 2, start: 'Responsável palavra0 palavra1 palavra2' });
+    expect(longLines(['Built the checkout in React', words(35)])).toBeNull();
+    expect(longLines([words(36, '•')])?.start).toBe('palavra0 palavra1 palavra2');
+  });
+
+  it('turns into a check in both languages', () => {
+    const resume = `Experiência\nDev Pleno\nmar 2023 - atual\n${words(42)}\nFormação\n${words(60)}`;
+    const en = analyze(resume, 'Requirements:\n- React', NOW).checks.find((c) => c.id === 'long');
+    expect(en?.advice).toMatch(/^One line about your work runs past 35 words \(the longest starts "Responsável palavra0/);
+    const pt = analyze(resume, 'Requisitos:\n- React', NOW, 'pt').checks.find((c) => c.id === 'long');
+    expect(pt?.advice).toMatch(/^Uma linha sobre o seu trabalho passa de 35 palavras/);
+    // the sample resume keeps its lines short
+    expect(analyze(SAMPLE_RESUME, SAMPLE_JOB, NOW).checks.find((c) => c.id === 'long')).toBeUndefined();
   });
 });
 

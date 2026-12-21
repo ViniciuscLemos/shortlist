@@ -81,7 +81,7 @@ export function analyze(resumeText: string, jobText: string, now = new Date(), l
     missing,
     years,
     level: job.level,
-    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W), ...openingCheck(resume.doneLines, W), ...orderCheck(resume.starts, W), ...gapCheck(resume.gap, W)],
+    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W), ...openingCheck(resume.doneLines, W), ...longLineCheck(resume.doneLines, W), ...orderCheck(resume.starts, W), ...gapCheck(resume.gap, W)],
     loose,
     job,
     resume,
@@ -188,6 +188,22 @@ export function repeatedOpening(doneLines: string[]): { word: string; count: num
   }
   const top = [...counts.values()].sort((a, b) => b.count - a.count)[0];
   return top && top.count >= 3 && top.count * 3 >= doneLines.length ? top : null;
+}
+
+// a bullet that runs on for 40 words is a paragraph, and paragraphs get skimmed. Counted per line
+// about the work, and the advice quotes how the longest one starts so it can be found
+export const LONG_LINE = 35;
+
+export function longLines(doneLines: string[]): { count: number; start: string } | null {
+  const long = doneLines.map((line) => line.trim().split(/\s+/)).filter((words) => words.length > LONG_LINE);
+  if (!long.length) return null;
+  const longest = long.reduce((a, b) => (b.length > a.length ? b : a));
+  return { count: long.length, start: longest.slice(0, 4).join(' ').replace(/^[-•*–\s]+/, '') };
+}
+
+function longLineCheck(doneLines: string[], W: Words): Check[] {
+  const found = longLines(doneLines);
+  return found ? [{ id: 'long', ok: false, advice: W.longLines(found.count, found.start) }] : [];
 }
 
 function orderCheck(starts: number[], W: Words): Check[] {

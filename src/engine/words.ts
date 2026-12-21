@@ -38,6 +38,7 @@ export interface Words {
   fillerItems: { references: string; objective: string };
   filler(items: string[]): string;
   opening(count: number, word: string): string;
+  longLines(count: number, start: string): string;
   order: string;
   gap(months: number, from: string, to: string): string;
 }
@@ -82,6 +83,8 @@ const en: Words = {
     `Cut ${list(items, 'and')}. ${items.length === 1 ? 'That line' : 'Those lines'} could go in any resume; use the space for something you did, or turn the objective into the role you want ("Junior front-end developer").`,
   opening: (count, word) =>
     `${count} lines start with "${word}". Vary the verb ("built", "migrated", "cut", "set up") so each one reads as a different thing you did.`,
+  longLines: (count, start) =>
+    `${count === 1 ? 'One line' : `${count} lines`} about your work ${count === 1 ? 'runs' : 'run'} past 35 words (the longest starts "${start}..."). Split ${count === 1 ? 'it' : 'each'} into one thing you did and what came of it: a bullet that fills three rows gets skimmed.`,
   order: 'The jobs go from the oldest to the newest. Put the current one first: it is what gets read, and some readers stop there.',
   gap: (months, from, to) =>
     `There are ${months} months with nothing between two jobs (${from} to ${to}). The interviewer will ask about them anyway; a line on what you did then (a course, freelance work, a project, taking care of family) answers it first.`,
@@ -127,6 +130,8 @@ const pt: Words = {
     `Tire ${list(items, 'e')}. ${items.length === 1 ? 'Essa linha caberia' : 'Essas linhas caberiam'} em qualquer currículo; use o espaço pra algo que você fez, ou troque o objetivo pelo cargo que você quer ("Desenvolvedor front-end júnior").`,
   opening: (count, word) =>
     `${count} linhas começam com "${word}". Varie o verbo ("criei", "migrei", "reduzi", "montei"), pra cada uma soar como uma coisa diferente que você fez.`,
+  longLines: (count, start) =>
+    `${count === 1 ? 'Uma linha' : `${count} linhas`} sobre o seu trabalho ${count === 1 ? 'passa' : 'passam'} de 35 palavras (a maior começa com "${start}..."). Quebre ${count === 1 ? 'em' : 'cada uma em'} uma coisa que você fez e o que deu: item que ocupa três linhas é pulado na leitura.`,
   order: 'Os trabalhos estão do mais antigo pro mais novo. Coloque o atual primeiro: é ele que é lido, e tem gente que para por ali.',
   gap: (months, from, to) =>
     `Tem ${months} meses sem nada entre dois trabalhos (${from} a ${to}). Na entrevista vão perguntar de qualquer jeito; uma linha sobre o que você fez nesse tempo (curso, freela, projeto, cuidar da família) já responde antes.`,
