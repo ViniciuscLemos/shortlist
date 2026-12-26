@@ -4,7 +4,7 @@ import { readJob } from './job';
 import { analyze, fillerLines, longLines, personalData, repeatedOpening } from './match';
 import { englishLevel } from './english';
 import { reportText } from './plaintext';
-import { experienceMonths, longestGap, oldestFirst, rangeStarts, readResume } from './resume';
+import { backwardsPeriod, experienceMonths, longestGap, oldestFirst, rangeStarts, readResume } from './resume';
 import { SAMPLE_JOB, SAMPLE_RESUME } from './samples';
 
 const ids = (line: string) => skillsIn(line).map((s) => s.id).sort();
@@ -431,6 +431,34 @@ describe('lines too long to read', () => {
     expect(pt?.advice).toMatch(/^Uma linha sobre o seu trabalho passa de 35 palavras/);
     // the sample resume keeps its lines short
     expect(analyze(SAMPLE_RESUME, SAMPLE_JOB, NOW).checks.find((c) => c.id === 'long')).toBeUndefined();
+  });
+});
+
+describe('a period that ends before it starts', () => {
+  const find = (...lines: string[]) => backwardsPeriod(lines, new Date(2026, 11, 26));
+
+  it('is quoted as it was written', () => {
+    expect(find('Dev Pleno, Empresa X', 'mar 2023 – jan 2022')).toBe('mar 2023 - jan 2022');
+    expect(find('Dev, Empresa X | 05/2024 - 02/2024')).toBe('05/2024 - 02/2024');
+    // still there, but starting years from now
+    expect(find('mar 2032 - atual')).toBe('mar 2032 - atual');
+  });
+
+  it('leaves good dates and numbers that are not dates alone', () => {
+    expect(find('jan 2022 - mar 2023', '2019 - 2020', 'dez 2025 - atual')).toBeNull();
+    // the same month, and an end with only the year, which can be December
+    expect(find('mar 2022 - mar 2022', 'mar 2022 - 2022')).toBeNull();
+    expect(find('Cut the response from 2000 to 1200 ms')).toBeNull();
+    expect(find('Moved the reports that the whole sales team used every day from 2020 to 2019 servers')).toBeNull();
+  });
+
+  it('turns into a check, only for the experience', () => {
+    const dates = (resume: string, lang: 'en' | 'pt') =>
+      analyze(resume, 'Requisitos:\n- React', NOW, lang).checks.find((c) => c.id === 'dates');
+    const wrong = 'Experiência\nDev React, Empresa Y\nmar 2023 - jan 2022';
+    expect(dates(wrong, 'en')!.advice).toMatch(/^"mar 2023 - jan 2022" ends before it starts/);
+    expect(dates(wrong, 'pt')!.advice).toMatch(/^"mar 2023 - jan 2022" termina antes de começar/);
+    expect(dates('Experiência\nDev React\n2021 - atual\nFormação\n2021 - 2017', 'en')).toBeUndefined();
   });
 });
 

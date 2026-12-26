@@ -24,6 +24,8 @@ export interface Resume {
   starts: number[];
   /** the longest stretch between two jobs with nothing in it, when it's 6 months or more */
   gap: Gap | null;
+  /** a job that ends before it starts, as written: "mar 2023 - jan 2022" */
+  backwards: string | null;
 }
 
 export interface Gap {
@@ -132,6 +134,27 @@ export function oldestFirst(starts: number[]): boolean {
   return starts.length >= 2 && starts.every((s, i) => i === 0 || s >= starts[i - 1]!) && starts.at(-1)! > starts[0]!;
 }
 
+/**
+ * A period that ends before it starts, almost always a typo in the year ("mar 2023 - jan 2022").
+ * It can't be added up, so the job counts as no time at all, here and in a company's filter.
+ * An end with only the year goes until December, so "mar 2022 - 2022" is fine. Long lines are
+ * skipped: "cut the response from 2000 to 1950 ms" isn't a job
+ */
+export function backwardsPeriod(lines: string[], now = new Date()): string | null {
+  const today = now.getFullYear() * 12 + now.getMonth();
+  const isYear = (year: string) => Number(year) > 1950 && Number(year) < 2100;
+  for (const line of lines) {
+    if (line.split(/\s+/).length > 10) continue;
+    for (const m of plain(line.replace(/[–—]/g, '-')).matchAll(RANGE)) {
+      if (!isYear(m[4]!) || (!m[9] && !isYear(m[8]!))) continue;
+      const start = monthIndex(m[2], m[3], m[4]!);
+      const end = m[9] ? today : monthIndex(m[6], m[7], m[8]!) + (!m[6] && !m[7] ? 11 : 0);
+      if (end < start) return m[0].trim();
+    }
+  }
+  return null;
+}
+
 export function readResume(text: string, now = new Date()): Resume {
   const evidence = new Map<string, Evidence>();
   const sections = new Set<ResumeSection>();
@@ -175,5 +198,6 @@ export function readResume(text: string, now = new Date()): Resume {
     months: experienceMonths(experienceText.join('\n'), now),
     starts: rangeStarts(experienceText.join('\n')),
     gap: longestGap(experienceText.join('\n'), now),
+    backwards: backwardsPeriod(experienceText, now),
   };
 }

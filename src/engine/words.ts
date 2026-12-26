@@ -41,6 +41,7 @@ export interface Words {
   longLines(count: number, start: string): string;
   order: string;
   gap(months: number, from: string, to: string): string;
+  dates(period: string): string;
 }
 
 const en: Words = {
@@ -88,6 +89,8 @@ const en: Words = {
   order: 'The jobs go from the oldest to the newest. Put the current one first: it is what gets read, and some readers stop there.',
   gap: (months, from, to) =>
     `There are ${months} months with nothing between two jobs (${from} to ${to}). The interviewer will ask about them anyway; a line on what you did then (a course, freelance work, a project, taking care of family) answers it first.`,
+  dates: (period) =>
+    `"${period}" ends before it starts, so one of the two dates is wrong. As it is, that job counts as no time at all.`,
 };
 
 const pt: Words = {
@@ -135,6 +138,8 @@ const pt: Words = {
   order: 'Os trabalhos estão do mais antigo pro mais novo. Coloque o atual primeiro: é ele que é lido, e tem gente que para por ali.',
   gap: (months, from, to) =>
     `Tem ${months} meses sem nada entre dois trabalhos (${from} a ${to}). Na entrevista vão perguntar de qualquer jeito; uma linha sobre o que você fez nesse tempo (curso, freela, projeto, cuidar da família) já responde antes.`,
+  dates: (period) =>
+    `"${period}" termina antes de começar, então uma das duas datas está errada. Do jeito que está, esse trabalho conta como tempo nenhum.`,
 };
 
 export const WORDS: Record<Lang, Words> = { en, pt };
