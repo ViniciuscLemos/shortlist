@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { skillsIn } from './find';
 import { readJob } from './job';
-import { analyze, fillerLines, longLines, personalData, repeatedOpening } from './match';
+import { analyze, fillerLines, longLines, personalData, repeatedOpening, traits } from './match';
 import { englishLevel } from './english';
 import { reportText } from './plaintext';
 import { backwardsPeriod, experienceMonths, longestGap, oldestFirst, rangeStarts, readResume } from './resume';
@@ -410,6 +410,28 @@ describe('the English level', () => {
 
   it('stays out of the way when the ad asks for no level', () => {
     expect(check('Idiomas\n- Inglês básico', 'Requisitos:\n- React\n- Inglês')).toBeUndefined();
+  });
+});
+
+describe('words anyone could write about themselves', () => {
+  it('finds them as written, each kind once, in the order they show up', () => {
+    expect(traits('Sou proativa,  dinâmica e comunicativa. Proatividade é tudo.')).toEqual(['proativa', 'dinâmica', 'comunicativa']);
+    expect(traits('Team player, fast learner and detail-oriented')).toEqual(['team player', 'fast learner', 'detail-oriented']);
+  });
+
+  it('leaves alone the same words when they mean something else, or when the ad asks for them', () => {
+    expect(traits('Responsável por manter o deploy\nSolved it with dynamic programming')).toEqual([]);
+    expect(traits('Proativo, organizado, trabalho em equipe', 'Requisitos:\n- Pessoa organizada')).toEqual(['proativo', 'trabalho em equipe']);
+  });
+
+  it('turns into a check from three on, in both languages', () => {
+    const check = (resume: string, lang: 'en' | 'pt') =>
+      analyze(resume, 'Requisitos:\n- React', NOW, lang).checks.find((c) => c.id === 'traits');
+    const resume = 'Resumo\nProfissional proativo, dinâmico e com facilidade de aprender.\nExperiência\n- Criei telas em React';
+    expect(check(resume, 'en')!.advice).toMatch(/^"proativo", "dinâmico" and "facilidade de aprender" could be in anyone's resume/);
+    expect(check(resume, 'pt')!.advice).toMatch(/^"proativo", "dinâmico" e "facilidade de aprender" cabem no currículo/);
+    expect(check('Resumo\nProativo e dinâmico', 'pt')).toBeUndefined();
+    expect(analyze(SAMPLE_RESUME, SAMPLE_JOB, NOW).checks.find((c) => c.id === 'traits')).toBeUndefined();
   });
 });
 

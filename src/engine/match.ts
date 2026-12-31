@@ -81,7 +81,7 @@ export function analyze(resumeText: string, jobText: string, now = new Date(), l
     missing,
     years,
     level: job.level,
-    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W), ...openingCheck(resume.doneLines, W), ...longLineCheck(resume.doneLines, W), ...orderCheck(resume.starts, W), ...gapCheck(resume.gap, W), ...datesCheck(resume.backwards, W)],
+    checks: [...checks(resume, skills, W, loose.length > 0), ...englishCheck(resumeText, jobText, W), ...personalCheck(resumeText, W), ...fillerCheck(resumeText, W), ...openingCheck(resume.doneLines, W), ...longLineCheck(resume.doneLines, W), ...orderCheck(resume.starts, W), ...gapCheck(resume.gap, W), ...traitsCheck(resumeText, jobText, W), ...datesCheck(resume.backwards, W)],
     loose,
     job,
     resume,
@@ -199,6 +199,42 @@ export function longLines(doneLines: string[]): { count: number; start: string }
   if (!long.length) return null;
   const longest = long.reduce((a, b) => (b.length > a.length ? b : a));
   return { count: long.length, start: longest.slice(0, 4).join(' ').replace(/^[-•*–\s]+/, '') };
+}
+
+// "proativo, dinâmico, trabalho em equipe": everyone writes them and nobody can check them.
+// One or two can pass; from three on it's a list that takes the space of something real.
+// The feminine and the plural count as the same one
+const TRAITS: RegExp[] = [
+  /\b(proativ[oa]s?|pro-ativ[oa]s?|proatividade|proactive)\b/,
+  /\b(dinamic[oa]s?|dinamismo|dynamic)\b(?! (programming|content|pages?|import|types?))/,
+  /\b(trabalho em equipe|trabalhar em equipe|teamwork|team player)\b/,
+  /\b(comunicativ[oa]s?|boa comunicacao|good communication|communication skills|good communicator)\b/,
+  /\b(organizad[oa]s?|well[- ]organized|highly organized)\b/,
+  /\b(responsavel(?! (por|pel[oa]s?)\b)|comprometid[oa]s?|comprometimento|dedicated|committed)\b/,
+  /\b(facilidade (de|em|para|pra) aprende\w*|aprendo rapido|aprendizado rapido|fast learner|quick learner)\b/,
+  /\b(motivad[oa]s?|automotivad[oa]s?|self[- ]motivated|motivated)\b/,
+  /\b(focad[oa] em resultados?|results[- ](driven|oriented))\b/,
+  /\b(perfeccionista|perfectionist|hard[- ]?working|hard worker|detail[- ]oriented)\b/,
+];
+
+// lower case without accents, one character for each one of the line, so a match can be cut
+// out of the original with its accents (plain() also merges spaces, and the positions move)
+const unaccented = (text: string) => [...text].map((c) => c.normalize('NFD')[0]!.toLowerCase()).join('');
+
+/** The words about how the person is, as written. The ones the ad asks for are left out: a filter may look for them */
+export function traits(resumeText: string, jobText = ''): string[] {
+  const text = resumeText.normalize('NFC');
+  const flat = unaccented(text);
+  const ad = unaccented(jobText.normalize('NFC'));
+  return TRAITS.flatMap((pattern) => {
+    const m = pattern.exec(flat);
+    return m && !pattern.test(ad) ? [{ at: m.index, word: text.slice(m.index, m.index + m[0].length).toLowerCase() }] : [];
+  }).sort((a, b) => a.at - b.at).map((t) => t.word);
+}
+
+function traitsCheck(resumeText: string, jobText: string, W: Words): Check[] {
+  const found = traits(resumeText, jobText);
+  return found.length >= 3 ? [{ id: 'traits', ok: false, advice: W.traits(found) }] : [];
 }
 
 function longLineCheck(doneLines: string[], W: Words): Check[] {

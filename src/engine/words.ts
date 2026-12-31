@@ -42,6 +42,7 @@ export interface Words {
   order: string;
   gap(months: number, from: string, to: string): string;
   dates(period: string): string;
+  traits(words: string[]): string;
 }
 
 const en: Words = {
@@ -91,6 +92,8 @@ const en: Words = {
     `There are ${months} months with nothing between two jobs (${from} to ${to}). The interviewer will ask about them anyway; a line on what you did then (a course, freelance work, a project, taking care of family) answers it first.`,
   dates: (period) =>
     `"${period}" ends before it starts, so one of the two dates is wrong. As it is, that job counts as no time at all.`,
+  traits: (words) =>
+    `${cap(list(words.map((w) => `"${w}"`), 'and'))} could be in anyone's resume, and nobody can check them. Keep the one that matters most and show it with something you did ("trained the two new hires" says more than "team player").`,
 };
 
 const pt: Words = {
@@ -140,6 +143,8 @@ const pt: Words = {
     `Tem ${months} meses sem nada entre dois trabalhos (${from} a ${to}). Na entrevista vão perguntar de qualquer jeito; uma linha sobre o que você fez nesse tempo (curso, freela, projeto, cuidar da família) já responde antes.`,
   dates: (period) =>
     `"${period}" termina antes de começar, então uma das duas datas está errada. Do jeito que está, esse trabalho conta como tempo nenhum.`,
+  traits: (words) =>
+    `${cap(list(words.map((w) => `"${w}"`), 'e'))} cabem no currículo de qualquer pessoa, e ninguém tem como conferir. Fique com o que mais importa e mostre com algo que você fez ("treinei os dois novos da equipe" diz mais que "trabalho em equipe").`,
 };
 
 export const WORDS: Record<Lang, Words> = { en, pt };
